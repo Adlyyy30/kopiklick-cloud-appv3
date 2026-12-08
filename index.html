@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-amber-50/40 text-slate-800 font-sans">
+
+  <!-- Header & Cloud Status Bar -->
+  <header class="bg-gradient-to-r from-amber-800 via-amber-700 to-orange-600 text-white shadow-md sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-2xl font-extrabold tracking-tight">KopiKlick</h1>
+          <span class="text-xs bg-white/20 px-2.5 py-0.5 rounded-full font-semibold">Cloud Computing App</span>
+        </div>
+        <!-- <p class="text-xs text-amber-100 mt-0.5">Basis Data Cloud PostgreSQL • Fitur CRUD Lengkap • Data Dummy Minuman & Pesanan</p> -->
+      </div>
+      <nav class="flex gap-2 text-sm font-semibold flex-wrap">
+        <button onclick="switchTab('order')" id="tab-order" class="bg-white text-amber-800 px-3.5 py-2 rounded-lg shadow">🛒 Pesan Minuman & Menu</button>
+        <button onclick="switchTab('queue')" id="tab-queue" class="bg-white/15 hover:bg-white/25 px-3.5 py-2 rounded-lg">📋 Antrean Pesanan</button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="bg-white/15 hover:bg-white/25 px-3.5 py-2 rounded-lg">⚙️ Admin CRUD Menu</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-5 space-y-5">
+
+    <!-- Indikator Status Cloud Database & Data Dummy -->
+    <section class="bg-white rounded-xl p-4 shadow-sm border border-amber-200/80 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span id="dbBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+          <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+          Memeriksa koneksi Cloud...
+        </span>
+        <div id="dbStats" class="text-xs text-slate-600 font-medium">Memuat ringkasan tabel database...</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="resetDummyData()" class="text-xs bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-3 py-1.5 rounded-lg transition">
+          🔄 Reset / Isi Ulang Data Dummy
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 1: KATALOG MINUMAN & PEMESANAN (CREATE ORDER) -->
+    <section id="view-order" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 space-y-4">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-amber-100 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold uppercase text-amber-700">Lokasi Gerai Pick-up / Delivery</span>
+              <select id="storeSelect" class="mt-1 block w-full sm:w-80 border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium"></select>
+            </div>
+            <div class="w-full sm:w-64">
+              <span class="text-xs font-bold uppercase text-slate-500">Cari Minuman / Menu</span>
+              <input id="searchInput" oninput="renderProducts()" type="text" placeholder="Cari kopi, matcha, cokelat..." class="mt-1 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="flex gap-2 flex-wrap pt-1" id="categoryFilters">
+            <button onclick="filterCategory('Semua', this)" class="cat-btn bg-amber-700 text-white px-3 py-1.5 rounded-full text-xs font-semibold">Semua (12)</button>
+            <button onclick="filterCategory('Kopi & Espresso', this)" class="cat-btn bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full text-xs font-semibold">☕ Kopi & Espresso</button>
+            <button onclick="filterCategory('Non-Kopi & Teh', this)" class="cat-btn bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full text-xs font-semibold">🧋 Non-Kopi & Teh</button>
+            <button onclick="filterCategory('Makanan & Camilan', this)" class="cat-btn bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full text-xs font-semibold">🍛 Makanan & Camilan</button>
+          </div>
+        </div>
+
+        <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Panel Keranjang -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-amber-100 h-fit sticky top-24">
+        <h2 class="text-lg font-bold border-b pb-3 mb-3">🛍️ Keranjang Pesanan</h2>
+        <div id="cartList" class="space-y-2 text-sm max-h-60 overflow-y-auto mb-4">
+          <p class="text-slate-400 text-center py-6">Belum ada minuman/menu dipilih</p>
+        </div>
+
+        <div class="border-t pt-3 space-y-3">
+          <div class="flex justify-between font-bold text-base">
+            <span>Total Bayar</span>
+            <span id="cartTotal" class="text-amber-700">Rp 0</span>
+          </div>
+          <input id="customerName" type="text" placeholder="Nama Pemesan (cth: Andi Adli)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <select id="orderType" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="Pick-up (Ambil di Gerai)">🏃 Pick-up (Ambil di Gerai)</option>
+            <option value="Delivery (Antar Kurir)">🛵 Delivery (Antar Kurir)</option>
+          </select>
+          <button onclick="submitOrder()" class="w-full bg-amber-700 hover:bg-amber-800 text-white font-bold py-2.5 rounded-lg transition shadow">
+            Simpan Pesanan ke Cloud (CREATE)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ANTREAN PESANAN (READ, UPDATE, DELETE) -->
+    <section id="view-queue" class="hidden space-y-4">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-amber-100">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold">📋 Tabel Pesanan di Cloud Database (READ • UPDATE • DELETE)</h2>
+            <p class="text-xs text-slate-500">Data tersimpan permanen di PostgreSQL Cloud — ubah status atau hapus pesanan</p>
+          </div>
+          <button onclick="loadOrders()" class="text-xs bg-amber-100 text-amber-800 font-semibold px-3 py-1.5 rounded-lg">🔄 Refresh Data</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-600 uppercase text-xs">
+              <tr>
+                <th class="p-3">Kode</th>
+                <th class="p-3">Pelanggan & Gerai</th>
+                <th class="p-3">Pesanan Minuman / Menu</th>
+                <th class="p-3">Total</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Aksi CRUD</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ADMIN CRUD MENU & MINUMAN -->
+    <section id="view-admin" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-amber-100 h-fit">
+        <h2 id="formTitle" class="text-lg font-bold mb-1">➕ Tambah Minuman / Menu (CREATE)</h2>
+        <p class="text-xs text-slate-500 mb-3">Data langsung dikirim ke API Cloud PostgreSQL</p>
+        <input type="hidden" id="editProductId" />
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="font-semibold">Nama Minuman / Menu</label>
+            <input id="prodName" type="text" placeholder="cth: Es Kopi Susu Hazelnut" class="w-full border rounded-lg px-3 py-2 mt-1" />
+          </div>
+          <div>
+            <label class="font-semibold">Kategori</label>
+            <select id="prodCategory" class="w-full border rounded-lg px-3 py-2 mt-1">
+              <option value="Kopi & Espresso">Kopi & Espresso</option>
+              <option value="Non-Kopi & Teh">Non-Kopi & Teh</option>
+              <option value="Makanan & Camilan">Makanan & Camilan</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-semibold">Harga (Rp)</label>
+              <input id="prodPrice" type="number" placeholder="19000" class="w-full border rounded-lg px-3 py-2 mt-1" />
+            </div>
+            <div>
+              <label class="font-semibold">Stok</label>
+              <input id="prodStock" type="number" placeholder="30" class="w-full border rounded-lg px-3 py-2 mt-1" />
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold">Deskripsi Singkat</label>
+            <input id="prodDesc" type="text" placeholder="cth: Espresso dengan sirup hazelnut panggang" class="w-full border rounded-lg px-3 py-2 mt-1" />
+          </div>
+          <div>
+            <label class="font-semibold">Ikon Emoji</label>
+            <input id="prodEmoji" type="text" value="🥤" class="w-full border rounded-lg px-3 py-2 mt-1" />
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button onclick="saveProduct()" class="flex-1 bg-amber-700 hover:bg-amber-800 text-white font-bold py-2 rounded-lg">Simpan ke Cloud</button>
+            <button onclick="resetProductForm()" class="bg-slate-200 px-3 py-2 rounded-lg font-semibold">Batal</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-amber-100">
+        <h2 class="text-lg font-bold mb-1">📦 Master Data Minuman & Menu (READ • UPDATE • DELETE)</h2>
+        <p class="text-xs text-slate-500 mb-3">Kelola seluruh katalog produk dan data dummy di basis data cloud</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-100 text-slate-600 uppercase text-xs">
+              <tr>
+                <th class="p-3">Minuman / Menu</th>
+                <th class="p-3">Kategori</th>
+                <th class="p-3">Harga</th>
+                <th class="p-3">Stok</th>
+                <th class="p-3">Aksi CRUD</th>
+              </tr>
+            </thead>
+            <tbody id="adminProductBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let allProducts = [];
+    let cart = [];
+    let currentCategory = 'Semua';
+
+    const formatRp = (num) => 'Rp ' + Number(num).toLocaleString('id-ID');
+
+    function switchTab(tab) {
+      ['order', 'queue', 'admin'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        btn.className = t === tab
+          ? 'bg-white text-amber-800 px-3.5 py-2 rounded-lg shadow'
+          : 'bg-white/15 hover:bg-white/25 px-3.5 py-2 rounded-lg';
+      });
+      if (tab === 'queue') loadOrders();
+      if (tab === 'admin') renderAdminTable();
+    }
+
+    async function loadCloudStatus() {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+      const badge = document.getElementById('dbBadge');
+      if (data.connected) {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-600"></span> ${data.database}`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-600"></span> ${data.database}`;
+      }
+      document.getElementById('dbStats').innerText =
+        `Tabel Cloud: ${data.counts.stores} Gerai • ${data.counts.products} Minuman & Menu • ${data.counts.orders} Pesanan`;
+    }
+
+    async function loadInitialData() {
+      const [storesRes, prodsRes] = await Promise.all([
+        fetch('/api/stores'),
+        fetch('/api/products')
+      ]);
+      const stores = await storesRes.json();
+      allProducts = await prodsRes.json();
+
+      document.getElementById('storeSelect').innerHTML = stores
+        .map(s => `<option value="${s.name}">${s.name} (${s.status})</option>`)
+        .join('');
+
+      renderProducts();
+      renderAdminTable();
+      await loadCloudStatus();
+    }
+
+    async function resetDummyData() {
+      if (!confirm('Isi ulang seluruh data dummy minuman, gerai, dan pesanan awal?')) return;
+      const res = await fetch('/api/seed-reset', { method: 'POST' });
+      const data = await res.json();
+      alert(data.message);
+      await loadInitialData();
+      await loadOrders();
+    }
+
+    function filterCategory(cat, btnEl) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => {
+        b.className = 'cat-btn bg-slate-200 text-slate-700 px-3 py-1.5 rounded-full text-xs font-semibold';
+      });
+      if (btnEl) {
+        btnEl.className = 'cat-btn bg-amber-700 text-white px-3 py-1.5 rounded-full text-xs font-semibold';
+      }
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const keyword = (document.getElementById('searchInput').value || '').toLowerCase();
+      const filtered = allProducts.filter(p => {
+        const matchCat = currentCategory === 'Semua' || p.category === currentCategory;
+        const matchKey = p.name.toLowerCase().includes(keyword) || (p.description || '').toLowerCase().includes(keyword);
+        return matchCat && matchKey;
+      });
+
+      document.getElementById('productGrid').innerHTML = filtered.map(p => `
+        <div class="bg-white p-4 rounded-xl border border-amber-100 shadow-sm flex flex-col justify-between hover:border-amber-300 transition">
+          <div>
+            <div class="flex justify-between items-start mb-2">
+              <span class="text-3xl">${p.emoji || '🥤'}</span>
+              <span class="text-[11px] bg-amber-50 text-amber-800 px-2 py-0.5 rounded font-semibold">${p.category}</span>
+            </div>
+            <h3 class="font-bold text-slate-800 leading-snug">${p.name}</h3>
+            <p class="text-xs text-slate-500 mt-1 line-clamp-2">${p.description || 'Menu segar khas KopiKlick'}</p>
+            <p class="text-[11px] text-slate-400 mt-2">Stok cloud: ${p.stock} gelas/porsi</p>
+          </div>
+          <div class="mt-4 pt-2 border-t border-slate-100 flex items-center justify-between">
+            <span class="font-extrabold text-amber-700">${formatRp(p.price)}</span>
+            <button onclick="addToCart(${p.id})" class="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg">+ Pesan</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id) {
+      const prod = allProducts.find(p => p.id === id);
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty++;
+      else cart.push({ ...prod, qty: 1 });
+      renderCart();
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter(c => c.id !== id);
+      renderCart();
+    }
+
+    function renderCart() {
+      const list = document.getElementById('cartList');
+      if (cart.length === 0) {
+        list.innerHTML = '<p class="text-slate-400 text-center py-6">Belum ada minuman/menu dipilih</p>';
+        document.getElementById('cartTotal').innerText = 'Rp 0';
+        return;
+      }
+      let total = 0;
+      list.innerHTML = cart.map(item => {
+        total += item.price * item.qty;
+        return `
+          <div class="flex justify-between items-center bg-amber-50/70 p-2.5 rounded-lg">
+            <div>
+              <p class="font-semibold text-slate-800">${item.name}</p>
+              <p class="text-xs text-slate-500">${item.qty}x @ ${formatRp(item.price)}</p>
+            </div>
+            <button onclick="removeFromCart(${item.id})" class="text-red-500 text-xs font-bold">Hapus</button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('cartTotal').innerText = formatRp(total);
+    }
+
+    async function submitOrder() {
+      const customer_name = document.getElementById('customerName').value.trim();
+      const store_name = document.getElementById('storeSelect').value;
+      const order_type = document.getElementById('orderType').value;
+      if (!customer_name || cart.length === 0) return alert('Isi nama pemesan dan pilih minimal 1 minuman/menu!');
+
+      const items_summary = cart.map(c => `${c.qty}x ${c.name}`).join(', ');
+      const total_price = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+
+      await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customer_name, store_name, order_type, items_summary, total_price })
+      });
+
+      cart = [];
+      document.getElementById('customerName').value = '';
+      renderCart();
+      await loadCloudStatus();
+      alert('Pesanan berhasil disimpan ke Cloud Database!');
+      switchTab('queue');
+    }
+
+    async function loadOrders() {
+      const res = await fetch('/api/orders');
+      const orders = await res.json();
+      document.getElementById('ordersTableBody').innerHTML = orders.map(o => `
+        <tr>
+          <td class="p-3 font-bold text-amber-800">${o.order_code}</td>
+          <td class="p-3">
+            <div class="font-semibold">${o.customer_name}</div>
+            <div class="text-xs text-slate-500">${o.store_name} • ${o.order_type}</div>
+          </td>
+          <td class="p-3 text-xs">${o.items_summary}</td>
+          <td class="p-3 font-bold">${formatRp(o.total_price)}</td>
+          <td class="p-3">
+            <span class="px-2 py-1 rounded-full text-xs font-bold ${
+              o.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' :
+              o.status === 'Siap Diambil' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-800'
+            }">${o.status}</span>
+          </td>
+          <td class="p-3 space-x-1 whitespace-nowrap">
+            <select onchange="updateOrderStatus(${o.id}, this.value)" class="border rounded px-2 py-1 text-xs">
+              <option value="Sedang Disiapkan" ${o.status==='Sedang Disiapkan'?'selected':''}>Disiapkan</option>
+              <option value="Siap Diambil" ${o.status==='Siap Diambil'?'selected':''}>Siap Diambil</option>
+              <option value="Selesai" ${o.status==='Selesai'?'selected':''}>Selesai</option>
+            </select>
+            <button onclick="deleteOrder(${o.id})" class="bg-red-100 text-red-600 px-2 py-1 rounded text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function updateOrderStatus(id, status) {
+      await fetch(`/api/orders/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      loadOrders();
+    }
+
+    async function deleteOrder(id) {
+      if (!confirm('Hapus pesanan ini dari database?')) return;
+      await fetch(`/api/orders/${id}`, { method: 'DELETE' });
+      await loadOrders();
+      await loadCloudStatus();
+    }
+
+    function renderAdminTable() {
+      document.getElementById('adminProductBody').innerHTML = allProducts.map(p => `
+        <tr>
+          <td class="p-3">
+            <div class="font-semibold">${p.emoji || '🥤'} ${p.name}</div>
+            <div class="text-xs text-slate-400">${p.description || ''}</div>
+          </td>
+          <td class="p-3 text-xs">${p.category}</td>
+          <td class="p-3 font-medium">${formatRp(p.price)}</td>
+          <td class="p-3">${p.stock}</td>
+          <td class="p-3 space-x-1 whitespace-nowrap">
+            <button onclick="editProduct(${p.id})" class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded text-xs font-bold">Edit</button>
+            <button onclick="deleteProduct(${p.id})" class="bg-red-100 text-red-600 px-2.5 py-1 rounded text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function editProduct(id) {
+      const p = allProducts.find(item => item.id === id);
+      document.getElementById('formTitle').innerText = '✏️ Edit Minuman / Menu (UPDATE)';
+      document.getElementById('editProductId').value = p.id;
+      document.getElementById('prodName').value = p.name;
+      document.getElementById('prodCategory').value = p.category;
+      document.getElementById('prodPrice').value = p.price;
+      document.getElementById('prodStock').value = p.stock;
+      document.getElementById('prodDesc').value = p.description || '';
+      document.getElementById('prodEmoji').value = p.emoji || '🥤';
+    }
+
+    function resetProductForm() {
+      document.getElementById('formTitle').innerText = '➕ Tambah Minuman / Menu (CREATE)';
+      document.getElementById('editProductId').value = '';
+      document.getElementById('prodName').value = '';
+      document.getElementById('prodPrice').value = '';
+      document.getElementById('prodStock').value = '';
+      document.getElementById('prodDesc').value = '';
+    }
+
+    async function saveProduct() {
+      const id = document.getElementById('editProductId').value;
+      const payload = {
+        name: document.getElementById('prodName').value,
+        category: document.getElementById('prodCategory').value,
+        price: document.getElementById('prodPrice').value,
+        stock: document.getElementById('prodStock').value,
+        description: document.getElementById('prodDesc').value,
+        emoji: document.getElementById('prodEmoji').value
+      };
+      if (!payload.name || !payload.price) return alert('Lengkapi nama & harga minuman/menu!');
+
+      if (id) {
+        await fetch(`/api/products/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } else {
+        await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+      resetProductForm();
+      await loadInitialData();
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm('Hapus minuman/menu ini dari Cloud Database?')) return;
+      await fetch(`/api/products/${id}`, { method: 'DELETE' });
+      await loadInitialData();
+    }
+
+    loadInitialData();
+  </script>
+</body>
+</html>
