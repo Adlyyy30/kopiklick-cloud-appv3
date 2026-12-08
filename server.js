@@ -358,11 +358,9 @@ app.delete('/api/orders/:id', async (req, res) => {
   }
 });
 
-initDatabase()
-  .then(() => {
-    app.listen(PORT, () => console.log(`Server KopiKlick berjalan di http://localhost:${PORT}`));
-  })
-  .catch((err) => {
-    console.error('Gagal koneksi ke Cloud Database:', err.message);
-    process.exit(1);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server KopiKlick berjalan di port ${PORT}`);
+  initDatabase().catch((err) => {
+    console.error('Gagal koneksi awal ke Cloud Database:', err.message);
   });
+});
